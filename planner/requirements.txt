@@ -1,0 +1,4 @@
+fastapi==0.141.1
+uvicorn==0.53.0
+sqlmodel==0.0.48
+pydantic[email]==2.13.5
