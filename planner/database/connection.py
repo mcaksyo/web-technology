@@ -1,7 +1,8 @@
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from beanie import init_beanie
-from motor.motor_asyncio import AsyncIOMotorClient
+from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from models.events import Event
@@ -17,13 +18,16 @@ class Settings(BaseSettings):
 settings = Settings()
 
 
-async def initialize_database() -> None:
+@asynccontextmanager
+async def open_database(settings: Settings) -> AsyncIterator[AsyncIOMotorDatabase]:
     client = AsyncIOMotorClient(settings.database_url, serverSelectionTimeoutMS=3000)
-    await client.admin.command("ping")
-    await init_beanie(
-        database=client.get_default_database(),
-        document_models=[Event, User],
-    )
+    try:
+        await client.admin.command("ping")
+        database = client.get_default_database()
+        await init_beanie(database=database, document_models=[Event, User])
+        yield database
+    finally:
+        client.close()
 
 
 async def get_database_client() -> AsyncIterator[AsyncIOMotorClient]:
