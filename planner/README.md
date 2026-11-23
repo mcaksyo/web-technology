@@ -18,13 +18,18 @@
 
 ## Запуск и проверка
 
-Нужен запущенный MongoDB. По умолчанию используется `mongodb://127.0.0.1:27017/planner`. Адрес с именем базы можно задать переменной `DATABASE_URL` или в файле `.env` по образцу `.env.example`.
+Перед запуском приложения запустите MongoDB. По умолчанию приложение подключается к `mongodb://127.0.0.1:27017/planner`. Если MongoDB работает на другом порту, укажите фактический адрес с именем базы в `planner/.env` по образцу `.env.example` или задайте переменную `DATABASE_URL`. Ошибка `ServerSelectionTimeoutError` с `WinError 10061` означает, что по указанному адресу нет доступного сервера MongoDB.
+
+Из корня репозитория в PowerShell:
 
 ```powershell
 cd planner
-python -m pip install -r requirements.txt
-python -m uvicorn main:app --host 127.0.0.1 --port 8080
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8080
 ```
+
+Для повторного запуска с готовым окружением достаточно последней команды из директории `planner`.
 
 1. Открыть [каталог](http://127.0.0.1:8080/catalog/), добавить игру и скопировать её ID из карточки.
 2. Найти документ в MongoDB по запросу `db.games.findOne({ _id: ObjectId("<ID>") })`.
@@ -35,8 +40,8 @@ python -m uvicorn main:app --host 127.0.0.1 --port 8080
 Из директории `planner`:
 
 ```powershell
-python -m pip install -r requirements-test.txt
-python -m pytest -v
+.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
+.\.venv\Scripts\python.exe -m pytest -v
 ```
 
 По умолчанию тестам нужен MongoDB на `mongodb://127.0.0.1:27017`. Другой адрес можно задать переменной `TEST_MONGODB_URL`. Тесты поднимают Uvicorn на свободном локальном порту и выполняют реальные HTTP-запросы. Для каждого запуска используется отдельная временная база. Проверяются совпадение данных HTTP и MongoDB, редактирование, ошибки валидации, OpenAPI и прежние маршруты пользователей и событий.
