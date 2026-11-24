@@ -5,7 +5,7 @@ from fastapi import APIRouter
 from sqlmodel import select
 
 from database import Database
-from models import User, UserCreate, UserProfile, UserRead
+from models import User, UserAccess, UserCreate, UserProfile, UserRead
 from services import find, save
 
 router = APIRouter(prefix="/users", tags=["Пользователи"])
@@ -31,4 +31,9 @@ def get_user(user_id: int, session: Database):
 
 @router.put("/{user_id}", response_model=UserRead)
 def update_profile(user_id: int, data: UserProfile, session: Database):
+    return save(session, find(session, User, user_id).sqlmodel_update(data.model_dump()))
+
+
+@router.patch("/{user_id}/access", response_model=UserRead)
+def update_access(user_id: int, data: UserAccess, session: Database):
     return save(session, find(session, User, user_id).sqlmodel_update(data.model_dump()))

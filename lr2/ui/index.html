@@ -3,30 +3,27 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Аренда настольных игр</title>
+    <meta name="theme-color" content="#2d384e">
+    <title>Игровая полка — аренда настольных игр</title>
     <link rel="stylesheet" href="./overview.css">
-    <script src="./overview.js" defer></script>
+    <script type="module" src="./overview.js"></script>
 </head>
 <body>
-    <header>
-        <div class="layout">
-            <h1>Аренда настольных игр</h1>
-            <nav aria-label="Разделы">
+    <header class="site-header">
+        <div class="shell topbar">
+            <a class="brand" href="#catalog">Игровая полка</a>
+            <nav aria-label="Основная навигация">
                 <a href="#catalog">Каталог</a>
-                <a href="#users">Пользователи</a>
-                <a href="#bookings">Бронирования</a>
-                <a href="#rentals">Аренда</a>
-                <a href="#payments">Платежи</a>
+                <a href="#rentals">Мои аренды</a>
+                <a href="#staff">Пункт проката</a>
+                <a href="#admin">Управление</a>
             </nav>
+            <div class="account">
+                <a href="#profile">Профиль</a>
+                <span id="role">Клиент</span>
+            </div>
         </div>
     </header>
-    <main class="layout">
-        <div class="heading">
-            <h2 id="section-title"></h2>
-            <a id="swagger" href="/docs">Swagger UI</a>
-        </div>
-        <p id="status" role="status"></p>
-        <div id="records"></div>
-    </main>
+    <main id="app" class="shell" aria-live="polite"></main>
 </body>
 </html>

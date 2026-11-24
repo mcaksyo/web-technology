@@ -4,10 +4,35 @@ from fastapi import APIRouter, HTTPException
 from sqlmodel import select, text
 
 from database import Database
-from models import ExtensionDecision, ExtensionInput, ExtensionRequest, Rental, ReturnInput, utc_now
+from models import ExtensionDecision, ExtensionInput, ExtensionRequest, Rental, ReturnInput, Review, ReviewInput, utc_now
 from services import find, save, service_get
 
 router = APIRouter(prefix="/rentals", tags=["Аренда"])
+reviews_router = APIRouter(prefix="/reviews", tags=["Отзывы"])
+
+
+@reviews_router.get("/", response_model=list[Review])
+def list_reviews(session: Database, game_id: int | None = None, user_id: int | None = None):
+    query = select(Review).order_by(Review.id)
+    if game_id is not None:
+        query = query.where(Review.game_id == game_id)
+    if user_id is not None:
+        query = query.where(Review.user_id == user_id)
+    return session.exec(query).all()
+
+
+@router.post("/{rental_id}/review", status_code=201, response_model=Review)
+def create_review(rental_id: int, data: ReviewInput, session: Database):
+    rental = find(session, Rental, rental_id)
+    if rental.user_id != data.user_id or rental.status != "returned":
+        raise HTTPException(409, "Отзыв может оставить арендатор после возврата игры")
+    if not data.comment.strip():
+        raise HTTPException(422, "Напишите текст отзыва")
+    copy = service_get("catalog", f"/copies/{rental.game_copy_id}")
+    return save(session, Review(
+        rental_id=rental_id, user_id=rental.user_id, game_id=copy["game_id"],
+        rating=data.rating, comment=data.comment.strip(),
+    ))
 
 
 @router.post("/from-booking/{booking_id}", status_code=201, response_model=Rental)

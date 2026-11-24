@@ -12,11 +12,15 @@ def service_url(service: str) -> str:
     return os.getenv(f"LAB2_{service.upper()}_URL", f"http://127.0.0.1:{PORTS[service]}").rstrip("/")
 
 
-def service_get(service: str, path: str):
+def service_request(service: str, method: str, path: str, *, params=None, data=None):
     try:
-        response = httpx.get(f"{service_url(service)}{path}", timeout=3)
+        return httpx.request(method, f"{service_url(service)}{path}", params=params, json=data, timeout=3)
     except httpx.RequestError as error:
         raise HTTPException(503, f"Сервис {service} недоступен") from error
+
+
+def service_get(service: str, path: str):
+    response = service_request(service, "GET", path)
     if response.status_code == 404:
         raise HTTPException(404, f"Запись {path} не найдена в сервисе {service}")
     if not response.is_success:

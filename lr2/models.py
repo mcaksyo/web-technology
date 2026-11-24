@@ -28,6 +28,11 @@ class UserRead(UserProfile):
     created_at: datetime
 
 
+class UserAccess(BaseModel):
+    role: Literal["customer", "staff", "admin"]
+    status: Literal["active", "blocked"]
+
+
 class User(UserProfile, table=True):
     __tablename__ = "users"
     id: int | None = Field(default=None, primary_key=True)
@@ -119,6 +124,24 @@ class ExtensionRequest(SQLModel, table=True):
     status: str = Field(default="pending", max_length=30)
     created_at: datetime = Field(default_factory=utc_now)
     reviewed_at: datetime | None = None
+
+
+class ReviewInput(BaseModel):
+    user_id: int = InputField(gt=0)
+    rating: int = InputField(ge=1, le=5)
+    comment: str = InputField(min_length=1, max_length=1000)
+
+
+class Review(SQLModel, table=True):
+    __tablename__ = "reviews"
+    __table_args__ = (CheckConstraint("rating BETWEEN 1 AND 5"),)
+    id: int | None = Field(default=None, primary_key=True)
+    rental_id: int = Field(foreign_key="rentals.id", unique=True)
+    user_id: int
+    game_id: int = Field(index=True)
+    rating: int
+    comment: str = Field(max_length=1000)
+    created_at: datetime = Field(default_factory=utc_now)
 
 
 class Payment(SQLModel, table=True):

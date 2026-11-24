@@ -5,9 +5,10 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from database import database_lifespan
-from models import Booking, ExtensionRequest, Game, GameCopy, Payment, Refund, Rental, User
+from models import Booking, ExtensionRequest, Game, GameCopy, Payment, Refund, Rental, Review, User
 from routes import bookings, catalog, payments, rentals, users
 from services import PORTS, service_get, service_url
+from ui_routes import router as browser_api
 
 
 def create_service(name, router, *models):
@@ -19,8 +20,10 @@ def create_service(name, router, *models):
 users_app = create_service("users", users.router, User)
 catalog_app = create_service("catalog", catalog.router, Game, GameCopy)
 bookings_app = create_service("bookings", bookings.router, Booking)
-rentals_app = create_service("rentals", rentals.router, Rental, ExtensionRequest)
+rentals_app = create_service("rentals", rentals.router, Rental, ExtensionRequest, Review)
+rentals_app.include_router(rentals.reviews_router)
 payments_app = create_service("payments", payments.router, Payment, Refund)
+catalog_app.include_router(browser_api)
 
 
 @catalog_app.get("/", include_in_schema=False)
