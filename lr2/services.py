@@ -8,10 +8,13 @@ from sqlalchemy.exc import IntegrityError
 PORTS = {"users": 8101, "catalog": 8102, "bookings": 8103, "rentals": 8104, "payments": 8105}
 
 
+def service_url(service: str) -> str:
+    return os.getenv(f"LAB2_{service.upper()}_URL", f"http://127.0.0.1:{PORTS[service]}").rstrip("/")
+
+
 def service_get(service: str, path: str):
-    base_url = os.getenv(f"LAB2_{service.upper()}_URL", f"http://127.0.0.1:{PORTS[service]}")
     try:
-        response = httpx.get(f"{base_url.rstrip('/')}{path}", timeout=3)
+        response = httpx.get(f"{service_url(service)}{path}", timeout=3)
     except httpx.RequestError as error:
         raise HTTPException(503, f"Сервис {service} недоступен") from error
     if response.status_code == 404:
