@@ -274,3 +274,37 @@ def test_browser_api_persists_review_and_admin_access(live, booking, data_dir):
     assert result(catalog.get("/web-api/rentals/reviews/", params={"game_id": stored["game_id"]})) == [stored]
     with closing(sqlite3.connect(data_dir / "rentals.db")) as db:
         assert db.execute("SELECT rental_id, rating FROM reviews").fetchall() == [(rental["id"], 5)]
+
+
+def test_full_rental_lifecycle_across_services(live, booking):
+    booking_id = booking["id"]
+    user_id = booking["user_id"]
+    copy_id = booking["game_copy_id"]
+    user = result(live["users"].get(f"/users/{user_id}"))
+    copy = result(live["catalog"].get(f"/copies/{copy_id}"))
+    game = result(live["catalog"].get(f"/games/{copy['game_id']}"))
+    assert user["status"] == "active"
+    assert copy["status"] == "available"
+    assert Decimal(booking["total_price"]) == Decimal(game["rental_price"]) * 2
+
+    payments = live["payments"]
+    payment = result(payments.post(f"/payments/from-booking/{booking_id}", json=PAYMENT), 201)
+    assert (payment["booking_id"], payment["user_id"], payment["status"]) == (booking_id, user_id, "paid")
+    assert payment["amount"] == booking["total_price"]
+
+    rentals = live["rentals"]
+    rental = result(rentals.post(f"/rentals/from-booking/{booking_id}"), 201)
+    assert (rental["booking_id"], rental["user_id"], rental["game_copy_id"]) == (booking_id, user_id, copy_id)
+    assert rental["status"] == "issued"
+    path = f"/rentals/{rental['id']}"
+    returned = result(rentals.patch(f"{path}/return", json={"condition": RETURN_CONDITION}))
+    assert returned["status"] == "returned"
+    assert result(rentals.get(path)) == returned
+
+    payment_path = f"/payments/{payment['id']}"
+    refund = result(payments.post(
+        f"{payment_path}/refunds", json={"amount": payment["amount"], "reason": "Проверка возврата"},
+    ), 201)
+    assert refund["payment_id"] == payment["id"]
+    assert result(payments.get(payment_path))["status"] == "refunded"
+    assert result(payments.get(f"{payment_path}/refunds")) == [refund]

@@ -23,6 +23,7 @@ $testDescriptions = [ordered]@{
     test_unavailable_dependency_returns_503 = 'Проверяет HTTP 503 при недоступном каталоге. Бронь в таком случае не создаётся.'
     test_swagger_and_catalog_ui = 'Проверяет Swagger и OpenAPI пяти сервисов, страницу каталога и загрузку её файлов.'
     test_browser_api_persists_review_and_admin_access = 'Проверяет изменение роли через API интерфейса и запись одного отзыва от арендатора после возврата игры.'
+    test_full_rental_lifecycle_across_services = 'Связывает все пять сервисов и проверяет регистрацию, экземпляр, бронирование, оплату, выдачу, возврат игры и полный возврат средств.'
 }
 
 if ($List) {
