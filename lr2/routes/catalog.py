@@ -14,8 +14,9 @@ def create_game(data: GameFields, session: Database):
 
 
 @router.get("/games/", response_model=list[Game])
-def list_games(session: Database, genre: str | None = None):
-    query = select(Game).where(Game.status == "active").order_by(Game.id)
+def list_games(session: Database, genre: str | None = None, archived: bool = False):
+    status = "archived" if archived else "active"
+    query = select(Game).where(Game.status == status).order_by(Game.id)
     if genre is not None:
         query = query.where(Game.genre == genre)
     return session.exec(query).all()
@@ -36,6 +37,15 @@ def archive_game(game_id: int, session: Database):
     game = find(session, Game, game_id)
     game.status = "archived"
     save(session, game)
+
+
+@router.patch("/games/{game_id}/restore", response_model=Game)
+def restore_game(game_id: int, session: Database):
+    game = find(session, Game, game_id)
+    if game.status == "active":
+        return game
+    game.status = "active"
+    return save(session, game)
 
 
 @router.get("/games/{game_id}/copies", response_model=list[GameCopy])

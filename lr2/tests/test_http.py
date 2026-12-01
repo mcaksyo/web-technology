@@ -88,7 +88,14 @@ def test_catalog_validation_and_persistence_after_restart(data_dir):
         assert result(catalog.get(f"{path}/copies")) == [copy]
         assert catalog.delete(path).status_code == 204
         assert result(catalog.get("/games/")) == []
-        assert result(catalog.get(path))["status"] == "archived"
+        archived = {**updated, "status": "archived"}
+        assert result(catalog.get(path)) == archived
+        assert result(catalog.get("/games/", params={"archived": True, "genre": GAME["genre"]})) == [archived]
+        assert result(catalog.patch(f"{path}/restore")) == updated
+        assert result(catalog.patch(f"{path}/restore")) == updated
+        assert catalog.patch("/games/999/restore").status_code == 404
+        assert result(catalog.get("/games/", params={"archived": True})) == []
+        assert result(catalog.get("/games/")) == [updated]
         assert result(catalog.get(f"/copies/{copy['id']}")) == copy
 
     with closing(sqlite3.connect(data_dir / "catalog.db")) as db:

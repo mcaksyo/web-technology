@@ -314,8 +314,12 @@ function gameFields(game = {}, tariffOnly = false) {
 }
 
 export async function adminPage(view, _id, query, active = "catalog", saved = "") {
-    const [games, users] = await Promise.all([api("catalog", "/games/"), api("users", "/users/")]);
-    const tabs = [["users", "Пользователи"], ["catalog", "Каталог игр"], ["prices", "Тарифы"]];
+    const [games, archivedGames, users] = await Promise.all([
+        api("catalog", "/games/"),
+        api("catalog", "/games/", {query: {archived: true}}),
+        api("users", "/users/"),
+    ]);
+    const tabs = [["users", "Пользователи"], ["catalog", "Каталог игр"], ["archive", "Архив"], ["prices", "Тарифы"]];
     const refresh = (tab, message) => adminPage(view, null, query, tab, message);
     function render(tab) {
         const [list, editor] = dashboard(view, "Панель администратора", tabs, tab);
@@ -342,9 +346,27 @@ export async function adminPage(view, _id, query, active = "catalog", saved = ""
             });
             return;
         }
-        const catalog = byId(games);
+        const archived = tab === "archive";
+        const visibleGames = archived ? archivedGames : games;
+        const catalog = byId(visibleGames);
         const prices = tab === "prices";
-        const rows = games.map(game => ({id: game.id, name: game.name, subtitle: money(game.rental_price) + "/сутки"}));
+        const rows = visibleGames.map(game => ({id: game.id, name: game.name, subtitle: money(game.rental_price) + "/сутки"}));
+        if (archived) {
+            recordsPanel(list, "Архивные игры", rows, row => {
+                if (!row) {
+                    editor.innerHTML = empty("Архивных игр пока нет.");
+                    return;
+                }
+                editor.innerHTML = `<h2>${e(row.name)}</h2><form class="stack">
+                    ${badge("archived")}${feedback}
+                    <button class="button full" type="submit">Восстановить</button></form>`;
+                bindForm(editor.querySelector("form"), async () => {
+                    await update("catalog", `/games/${row.id}/restore`);
+                    await refresh(tab, "Игра возвращена в каталог.");
+                });
+            });
+            return;
+        }
         recordsPanel(list, prices ? "Стоимость аренды" : "Управление каталогом игр", rows, async (row, adding = false) => {
             const version = ++revision;
             if (!row && !adding) { editor.innerHTML = empty("Выберите игру или добавьте новую."); return; }
@@ -365,7 +387,8 @@ export async function adminPage(view, _id, query, active = "catalog", saved = ""
                 else if (prices) await update("catalog", path, {...game, rental_price: data.rental_price}, "PUT");
                 else if (game) await update("catalog", path, {...data, image_url: data.image_url || null, status: game.status}, "PUT");
                 else await create("catalog", path, {...data, image_url: data.image_url || null});
-                await refresh(tab, form.dataset.action === "archive" ? "Игра перемещена в архив." : "Изменения сохранены.");
+                if (form.dataset.action === "archive") await refresh("archive", "Игра перемещена в архив.");
+                else await refresh(tab, "Изменения сохранены.");
             });
             if (game && !prices) {
                 const panel = editor.querySelector("#copies");
