@@ -1,0 +1,55 @@
+{% extends "layout.html" %}
+{% set heading = "Редактирование игры" if game_id else "Добавление игры" %}
+{% set action = url_for('catalog_update', game_id=game_id) if game_id else url_for('catalog_create') %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+    <div class="page-heading">
+        <h1>{{ heading }}</h1>
+        <a href="{{ url_for('catalog_index') }}">К списку игр</a>
+    </div>
+    <form class="panel editor" method="post" action="{{ action }}">
+        {% if errors %}
+            <div class="form-errors" role="alert">
+                <ul>
+                    {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+        <div class="form-grid">
+            <label class="wide">Название
+                <input name="name" value="{{ values.get('name', '') }}" required maxlength="255" autofocus>
+            </label>
+            <label class="wide">Описание
+                <textarea name="description" rows="3" required>{{ values.get('description', '') }}</textarea>
+            </label>
+            <label>Жанр
+                <input name="genre" value="{{ values.get('genre', '') }}" required maxlength="100">
+            </label>
+            <label>Аренда за сутки, ₽
+                <input name="rental_price" value="{{ values.get('rental_price', '') }}" type="number"
+                       required min="0" max="99999999.99" step="0.01">
+            </label>
+            <label>Минимум игроков
+                <input name="min_players" value="{{ values.get('min_players', '') }}" type="number"
+                       required min="1" max="2147483647">
+            </label>
+            <label>Максимум игроков
+                <input name="max_players" value="{{ values.get('max_players', '') }}" type="number"
+                       required min="1" max="2147483647">
+            </label>
+            <label>Минимальный возраст
+                <input name="min_age" value="{{ values.get('min_age', '') }}" type="number"
+                       required min="0" max="2147483647">
+            </label>
+            <label>Ссылка на изображение
+                <input name="image_url" value="{{ values.get('image_url', '') }}" maxlength="500">
+            </label>
+        </div>
+        <div class="actions">
+            <a class="button secondary" href="{{ url_for('catalog_game', game_id=game_id) if game_id else url_for('catalog_index') }}">Отмена</a>
+            <button type="submit">Сохранить</button>
+        </div>
+    </form>
+{% endblock %}

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Каталог настольных игр{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('catalog-assets', path='catalog.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <nav class="wrapper header-content" aria-label="Основная навигация">
+            <a class="brand" href="{{ url_for('catalog_index') }}">Прокат настольных игр</a>
+            <a href="{{ url_for('swagger_ui_html') }}">Swagger API</a>
+        </nav>
+    </header>
+    <main class="wrapper">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

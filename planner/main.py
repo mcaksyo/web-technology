@@ -4,9 +4,9 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
+from catalog.pages import UI_DIRECTORY, ui_router as catalog_ui
 from catalog.repository import GameRepository
-from catalog.routes import UI_DIRECTORY, api_router as catalog_api
-from catalog.routes import ui_router as catalog_ui
+from catalog.routes import api_router as catalog_api
 from database.connection import open_database, settings
 from routes.events import event_router
 from routes.users import user_router

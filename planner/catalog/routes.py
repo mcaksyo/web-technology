@@ -1,15 +1,11 @@
-from pathlib import Path
 from typing import Annotated
 
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi.responses import FileResponse
 
 from .repository import GameRepository
 from .schemas import Game, GameInput
 
-UI_DIRECTORY = Path(__file__).with_name("ui")
-ui_router = APIRouter(prefix="/catalog", include_in_schema=False)
 api_router = APIRouter(prefix="/api/games", tags=["Каталог настольных игр"])
 
 
@@ -18,11 +14,6 @@ def get_repository(request: Request) -> GameRepository:
 
 
 Games = Annotated[GameRepository, Depends(get_repository)]
-
-
-@ui_router.get("/")
-async def catalog() -> FileResponse:
-    return FileResponse(UI_DIRECTORY / "index.html")
 
 
 @api_router.get("/")

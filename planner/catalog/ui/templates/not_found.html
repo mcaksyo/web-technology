@@ -1,0 +1,10 @@
+{% extends "layout.html" %}
+
+{% block title %}Игра не найдена{% endblock %}
+
+{% block content %}
+    <div class="page-heading">
+        <h1>Игра не найдена</h1>
+        <a href="{{ url_for('catalog_index') }}">К списку игр</a>
+    </div>
+{% endblock %}

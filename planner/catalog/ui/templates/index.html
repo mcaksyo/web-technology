@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ game.name if game else "Каталог настольных игр" }}{% endblock %}
+
+{% block content %}
+    <div class="page-heading">
+        <h1>Управление каталогом</h1>
+        <a class="button" href="{{ url_for('catalog_new') }}">Добавить игру</a>
+    </div>
+    {% if notice %}<p id="notice" role="status">{{ notice }}</p>{% endif %}
+    <div class="catalog">
+        <section class="panel">
+            <h2>Список игр</h2>
+            {% if games %}
+                <ul id="games">
+                    {% for entry in games %}
+                        <li>
+                            <a href="{{ url_for('catalog_game', game_id=entry.id) }}"
+                               {% if game and entry.id == game.id %}aria-current="page"{% endif %}>{{ entry.name }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>В каталоге пока нет игр.</p>
+            {% endif %}
+        </section>
+        {% if game %}
+            <section id="details" class="panel">
+                <div class="panel-heading">
+                    <h2>{{ game.name }}</h2>
+                    <a class="button secondary" href="{{ url_for('catalog_edit', game_id=game.id) }}">Редактировать</a>
+                </div>
+                <dl>
+                    <dt>ID</dt><dd data-field="id">{{ game.id }}</dd>
+                    {% for field, label in labels.items() %}
+                        <dt>{{ label }}</dt>
+                        <dd data-field="{{ field }}">{{ game[field] if game[field] != "" else "—" }}</dd>
+                    {% endfor %}
+                    <dt>Статус</dt><dd data-field="status">{{ game.status }}</dd>
+                </dl>
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}
