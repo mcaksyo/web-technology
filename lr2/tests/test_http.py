@@ -18,7 +18,7 @@ GAME = {
     "name": "Каркассон", "description": "Настольная игра с тайлами", "genre": "Стратегия",
     "min_players": 2, "max_players": 5, "min_age": 7, "rental_price": "350.50",
 }
-COPY = {"inventory_number": "CAR-001", "condition": "хорошее"}
+RETURN_CONDITION = "хорошее"
 PAYMENT = {"payment_method": "карта"}
 
 
@@ -34,8 +34,8 @@ def day(offset):
 @pytest.fixture
 def booking_data(live):
     user = result(live["users"].post("/users/", json=PROFILE), 201)
-    game = result(live["catalog"].post("/games/", json=GAME), 201)
-    copy = result(live["catalog"].post(f"/games/{game['id']}/copies", json=COPY), 201)
+    game = result(live["catalog"].post("/games/", json={**GAME, "copy_count": 1}), 201)
+    copy, = result(live["catalog"].get(f"/games/{game['id']}/copies"))
     return {
         "user_id": user["id"], "game_copy_id": copy["id"],
         "start_date": day(0), "end_date": day(2),
@@ -76,9 +76,11 @@ def test_catalog_validation_and_persistence_after_restart(data_dir):
         assert catalog.post("/games/", json={**GAME, "max_players": 1}).status_code == 422
         game = result(catalog.post("/games/", json=GAME), 201)
         path = f"/games/{game['id']}"
-        copy = result(catalog.post(f"{path}/copies", json=COPY), 201)
-        assert catalog.post(f"{path}/copies", json=COPY).status_code == 409
-        assert catalog.post("/games/999/copies", json=COPY).status_code == 404
+        copy, = result(catalog.put(f"{path}/copy-count", json={"count": 1}))
+        assert copy["inventory_number"] == "КАРКАССОН-001"
+        assert "condition" not in copy
+        assert result(catalog.put(f"{path}/copy-count", json={"count": 1})) == [copy]
+        assert catalog.put("/games/999/copy-count", json={"count": 1}).status_code == 404
         updated = result(catalog.put(path, json={**GAME, "rental_price": "375.25"}))
         assert updated["rental_price"] == "375.25"
         assert result(catalog.get("/games/", params={"genre": GAME["genre"]})) == [updated]
@@ -101,6 +103,23 @@ def test_catalog_validation_and_persistence_after_restart(data_dir):
     with closing(sqlite3.connect(data_dir / "catalog.db")) as db:
         assert db.execute("SELECT game_id FROM game_copies").fetchall() == [(game["id"],)]
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+def test_copy_count_protects_booked_instances(live, booking_data, booking):
+    catalog = live["catalog"]
+    copy_id = booking_data["game_copy_id"]
+    existing = result(catalog.get(f"/copies/{copy_id}"))
+    path = f"/games/{existing['game_id']}/copy-count"
+    copies = result(catalog.put(path, json={"count": 3}))
+    assert [copy["inventory_number"] for copy in copies] == ["КАРКАССОН-001", "КАРКАССОН-002", "КАРКАССОН-003"]
+    copies = result(catalog.put(path, json={"count": 1}))
+    assert [copy["status"] for copy in copies] == ["available", "retired", "retired"]
+    assert catalog.put(path, json={"count": 0}).status_code == 409
+    assert result(catalog.get(f"/copies/{copy_id}")) == existing
+    assert result(live["bookings"].get(f"/bookings/{booking['id']}")) == booking
+    duplicate = result(catalog.post("/games/", json={**GAME, "copy_count": 1}), 201)
+    another, = result(catalog.get(f"/games/{duplicate['id']}/copies"))
+    assert another["inventory_number"] == "КАРКАССОН-004"
 
 
 def test_booking_conflicts_boundaries_and_cancel(live, booking_data, booking, data_dir):
@@ -165,10 +184,10 @@ def test_rental_extension_return_and_ui(live, booking, booking_data, data_dir):
     assert live["bookings"].post("/bookings/", json=overlap).status_code == 409
 
     pending = result(rentals_client.post(f"{path}/extensions", json={"requested_date": day(4)}), 201)
-    returned = result(rentals_client.patch(f"{path}/return", json={"condition": COPY["condition"]}))
+    returned = result(rentals_client.patch(f"{path}/return", json={"condition": RETURN_CONDITION}))
     assert returned["status"] == "returned"
     assert returned["return_date"] == day(0)
-    assert returned["return_condition"] == COPY["condition"]
+    assert returned["return_condition"] == RETURN_CONDITION
     assert result(catalog.get("/overview/rentals")) == [returned]
     history = result(catalog.get(f"/overview/rentals/{rental['id']}/extensions"))
     assert [(item["id"], item["status"]) for item in history] == [

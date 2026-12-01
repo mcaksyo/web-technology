@@ -121,6 +121,8 @@ textarea { resize: vertical; }
 details { margin-top: 6px; }
 summary { cursor: pointer; font-size: 14px; font-weight: 700; }
 details[open] > div { margin-top: 9px; }
+#copies { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+#copies .muted { overflow-wrap: anywhere; }
 
 @media (max-width: 1050px) {
     .shell { width: calc(100% - 40px); }

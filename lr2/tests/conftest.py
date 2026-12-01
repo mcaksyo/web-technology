@@ -9,7 +9,7 @@ import pytest
 import uvicorn
 
 import main
-from routes import bookings, rentals
+from routes import bookings, catalog, rentals
 from services import PORTS
 
 
@@ -47,6 +47,7 @@ def serve(service):
 def data_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("LAB2_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(bookings, "date", LabDate)
+    monkeypatch.setattr(catalog, "date", LabDate)
     monkeypatch.setattr(rentals, "date", LabDate)
     return tmp_path
 

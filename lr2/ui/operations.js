@@ -375,11 +375,12 @@ export async function adminPage(view, _id, query, active = "catalog", saved = ""
             editor.innerHTML = `<h2>${adding ? "Добавление игры" : prices ? "Изменение тарифа" : "Редактирование игры"}</h2>
                 <form id="game-form" class="stack">
                     ${prices ? `<h3>${e(game.name)}</h3>` : ""}${gameFields(game, prices)}
+                    ${adding ? copyCountField(1, "copy_count") : ""}
                     ${feedback}
                     <button class="button full" type="submit">Сохранить</button>
                     ${game && !prices ? '<button class="button secondary full" type="submit" value="archive" formnovalidate>В архив</button>' : ""}
                 </form>
-                ${game && !prices ? '<details><summary>Экземпляры</summary><div id="copies" class="flow"></div></details>' : ""}`;
+                ${game && !prices ? '<div id="copies" class="flow"></div>' : ""}`;
             const form = editor.querySelector("#game-form");
             form.addEventListener("submit", event => { form.dataset.action = event.submitter?.value; });
             bindForm(form, async (data) => {
@@ -394,7 +395,7 @@ export async function adminPage(view, _id, query, active = "catalog", saved = ""
                 const panel = editor.querySelector("#copies");
                 try {
                     const copies = await api("catalog", `${path}/copies`);
-                    if (version === revision) copyEditor(panel, path, copies, () => refresh(tab, "Экземпляр сохранён."));
+                    if (version === revision) copyCountEditor(panel, path, copies);
                 } catch (error) {
                     if (version === revision) panel.innerHTML = `<p class="notice bad">${e(error.message)}</p>`;
                 }
@@ -404,26 +405,22 @@ export async function adminPage(view, _id, query, active = "catalog", saved = ""
     render(active);
 }
 
-function copyEditor(panel, path, copies, refresh) {
-    panel.innerHTML = `${copies.map(copy => `<form class="stack" data-copy="${copy.id}">
-            <p>${e(copy.inventory_number)} · ${e(copy.condition)}</p>
-            <label>Статус <select name="status" aria-label="Статус">${options(["available", "maintenance", "retired"], copy.status)}</select></label>
-            ${feedback}<button type="submit" class="button secondary full">Сохранить статус</button>
-        </form>`).join("")}
-        <form class="stack" data-copy="">
-            <label>Инвентарный номер <input name="inventory_number" maxlength="50" required></label>
-            <label>Состояние <input name="condition" maxlength="50" required></label>
-            ${feedback}<button type="submit" class="button secondary full">Добавить экземпляр</button>
+function copyCountField(count, name = "count") {
+    return `<label>Количество экземпляров <input type="number" name="${name}" min="0" step="1" value="${count}" required></label>`;
+}
+
+function copyCountEditor(panel, path, copies, message = "") {
+    const active = copies.filter(copy => copy.status !== "retired");
+    panel.innerHTML = `<h3>Экземпляры</h3>
+        <form class="stack">
+            ${copyCountField(active.length)}
+            <p class="muted">${active.length ? active.map(copy => e(copy.inventory_number)).join(" · ") : "Экземпляров пока нет."}</p>
+            ${feedback}<button type="submit" class="button secondary full">Сохранить количество</button>
         </form>`;
-    const indexed = byId(copies);
-    for (const form of panel.querySelectorAll("form")) {
-        bindForm(form, async data => {
-            const copy = indexed.get(Number(form.dataset.copy));
-            if (copy) {
-                const {inventory_number, condition} = copy;
-                await update("catalog", `/copies/${copy.id}`, {inventory_number, condition, status: data.status}, "PUT");
-            } else await create("catalog", `${path}/copies`, data);
-            await refresh();
-        });
-    }
+    const form = panel.querySelector("form");
+    if (message) notice(form.querySelector(".notice"), message, "good");
+    bindForm(form, async ({count}) => {
+        const updated = await update("catalog", `${path}/copy-count`, {count: Number(count)}, "PUT");
+        copyCountEditor(panel, path, updated, "Количество сохранено.");
+    });
 }

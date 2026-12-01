@@ -60,6 +60,10 @@ class GameFields(SQLModel):
         return self
 
 
+class GameCreate(GameFields):
+    copy_count: int = Field(default=0, ge=0)
+
+
 class Game(GameFields, table=True):
     __tablename__ = "games"
     __table_args__ = (CheckConstraint("min_players <= max_players"),)
@@ -67,15 +71,24 @@ class Game(GameFields, table=True):
     status: str = Field(default="active", max_length=30)
 
 
-class CopyFields(SQLModel):
-    inventory_number: str = Field(min_length=1, max_length=50, unique=True)
-    condition: str = Field(min_length=1, max_length=50)
-    status: Literal["available", "maintenance", "retired"] = "available"
+class CopyCount(BaseModel):
+    count: int = InputField(ge=0)
 
 
-class GameCopy(CopyFields, table=True):
+class GameCopyRead(SQLModel):
+    id: int
+    game_id: int
+    inventory_number: str
+    status: str
+    created_at: datetime
+
+
+class GameCopy(SQLModel, table=True):
     __tablename__ = "game_copies"
     id: int | None = Field(default=None, primary_key=True)
+    inventory_number: str = Field(min_length=1, max_length=50, unique=True)
+    # Existing SQLite files require this column. The catalog API does not expose it.
+    condition: str = Field(default="—", max_length=50)
     status: str = Field(default="available", max_length=30)
     game_id: int = Field(foreign_key="games.id", index=True)
     created_at: datetime = Field(default_factory=utc_now)
