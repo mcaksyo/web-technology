@@ -29,6 +29,8 @@ button, .button { cursor: pointer; }
 :focus-visible { outline: 3px solid #7796bf; outline-offset: 2px; }
 [hidden] { display: none !important; }
 .shell { width: min(100% - 72px, 1248px); margin-inline: auto; }
+#usability { margin-top: 12px; }
+#usability > .panel { max-width: 560px; margin-top: 8px; }
 .site-header { background: var(--nav); color: #fff; }
 .topbar { display: flex; align-items: center; gap: 35px; min-height: 60px; }
 .brand, .topbar nav a, .account a { color: inherit; text-decoration: none; }
@@ -53,8 +55,15 @@ button, .button { cursor: pointer; }
 .panel h2 { margin-bottom: 12px; }
 .stack { display: grid; gap: 12px; }
 .flow { display: grid; gap: 16px; }
-.filters { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 10px 16px; }
-.filters .button { grid-column: -2 / -1; }
+.filters { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) repeat(2, minmax(0, 1.2fr)); gap: 10px 16px; }
+.filters .button { grid-column: -2 / -1; grid-row: 2; }
+.filters .filter-error { grid-column: 1 / -2; grid-row: 2; }
+.filter-range { min-width: 0; margin: 0; padding: 0; border: 0; }
+.filter-range legend { padding: 0; margin-bottom: 4px; color: var(--muted); font-size: 14px; font-weight: 700; }
+.filter-bounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.filter-bounds label { position: relative; }
+.filter-bounds span { position: absolute; align-self: center; left: 9px; font-weight: 400; pointer-events: none; }
+.filter-bounds input { padding-left: 32px; }
 label { display: grid; align-content: start; gap: 4px; color: var(--muted); font-size: 14px; font-weight: 700; min-width: 0; }
 input, select, textarea { width: 100%; min-height: 38px; border: 1px solid var(--border); border-radius: 5px; background: #fff; color: var(--ink); padding: 6px 9px; font-weight: 400; }
 textarea { resize: vertical; }
@@ -138,6 +147,7 @@ details[open] > div { margin-top: 9px; }
     .dashboard { grid-template-columns: 1fr 1fr; }
     .dashboard .side-menu { grid-column: 1 / -1; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-height: 0; }
     .filters { grid-template-columns: 1fr 1fr; }
+    .filters .button, .filters .filter-error { grid-row: auto; }
 }
 @media (max-width: 520px) {
     .shell { width: calc(100% - 24px); }
@@ -146,6 +156,8 @@ details[open] > div { margin-top: 9px; }
     .account { gap: 7px; }
     #role { display: none; }
     .panel { padding: 12px; }
+    .filters { grid-template-columns: 1fr; }
+    .filters .button, .filters .filter-error { grid-column: 1; }
     .game-grid, .detail-grid, .checkout, .dashboard { grid-template-columns: 1fr; }
     .detail-grid .cover { max-width: 100%; aspect-ratio: 1.4; }
     .dashboard > .panel { min-height: 0; }

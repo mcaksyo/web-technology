@@ -1,0 +1,39 @@
+name: board-game-rental
+
+x-service: &service
+  image: board-game-rental:practice-12
+  volumes:
+    - "${LAB2_DOCKER_DATA_DIR:-./data}:/app/data"
+  environment:
+    LAB2_USERS_URL: http://users:8101
+    LAB2_CATALOG_URL: http://catalog:8102
+    LAB2_BOOKINGS_URL: http://bookings:8103
+    LAB2_RENTALS_URL: http://rentals:8104
+    LAB2_PAYMENTS_URL: http://payments:8105
+    LAB2_USERS_PUBLIC_URL: http://127.0.0.1:8101
+    LAB2_CATALOG_PUBLIC_URL: http://127.0.0.1:8102
+    LAB2_BOOKINGS_PUBLIC_URL: http://127.0.0.1:8103
+    LAB2_RENTALS_PUBLIC_URL: http://127.0.0.1:8104
+    LAB2_PAYMENTS_PUBLIC_URL: http://127.0.0.1:8105
+
+services:
+  users:
+    <<: *service
+    command: ["main:users_app", "--host", "0.0.0.0", "--port", "8101"]
+    ports: ["127.0.0.1:8101:8101"]
+  catalog:
+    <<: *service
+    build: .
+    ports: ["127.0.0.1:8102:8102"]
+  bookings:
+    <<: *service
+    command: ["main:bookings_app", "--host", "0.0.0.0", "--port", "8103"]
+    ports: ["127.0.0.1:8103:8103"]
+  rentals:
+    <<: *service
+    command: ["main:rentals_app", "--host", "0.0.0.0", "--port", "8104"]
+    ports: ["127.0.0.1:8104:8104"]
+  payments:
+    <<: *service
+    command: ["main:payments_app", "--host", "0.0.0.0", "--port", "8105"]
+    ports: ["127.0.0.1:8105:8105"]

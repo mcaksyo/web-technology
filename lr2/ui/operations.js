@@ -1,4 +1,5 @@
 import {pay} from "./catalog.js";
+import {measurementFor, recordMeasurement} from "./usability.js";
 import {api, badge, bindForm, cover, dateInput, displayDate, e, empty, feedback, gameResolver,
     money, notice, profileId, setProfile, statusText, title} from "./view.js";
 
@@ -83,7 +84,7 @@ function rentalCard({record, game, rental, payment, review, extensions}) {
     if (rental?.status === "issued" && !extensions.some(item => item.status === "pending")) {
         buttons = '<button class="button" type="button" data-expand>Продлить аренду</button>';
         const min = nextDate(rental.due_date < today() ? today() : rental.due_date);
-        form = `<form class="flow" data-extension="${rental.id}" hidden>
+        form = `<form class="flow" data-extension="${rental.id}" data-next-day="${nextDate(rental.due_date)}" hidden>
             <label>Новая дата возврата <input type="date" name="requested_date" min="${min}" value="${min}" required></label>
             ${feedback}<button class="button fit" type="submit">Отправить запрос</button></form>`;
     } else if (rental?.status === "returned" && !review) {
@@ -141,12 +142,32 @@ export async function rentalsPage(view, _id, query) {
         const form = card.querySelector("form");
         if (!form) continue;
         const expand = card.querySelector("[data-expand]");
-        expand?.addEventListener("click", () => { form.hidden = !form.hidden; });
+        expand?.addEventListener("click", () => {
+            form.hidden = !form.hidden;
+            if (form.dataset.extension && !form.hidden) {
+                recordMeasurement(measurementFor("extension"), "extension_opened");
+            }
+        });
+        if (form.dataset.extension) {
+            form.elements.requested_date.addEventListener("change", () => {
+                recordMeasurement(measurementFor("extension"), "extension_date_set");
+            });
+        }
         if (form.dataset.order) {
             form.addEventListener("submit", event => { form.dataset.action = event.submitter?.value; });
         }
         bindForm(form, async (data) => {
-            if (form.dataset.extension) await create("rentals", `/rentals/${form.dataset.extension}/extensions`, data);
+            if (form.dataset.extension) {
+                const measurement = measurementFor("extension");
+                recordMeasurement(measurement, "extension_submitted");
+                const extension = await create("rentals", `/rentals/${form.dataset.extension}/extensions`, data);
+                await rentalsPage(view, null, query);
+                if (view.isConnected && extension.status === "pending") {
+                    const matched = extension.requested_date === form.dataset.nextDay;
+                    recordMeasurement(measurement, "extension_confirmed", matched ? "completed" : undefined);
+                }
+                return;
+            }
             else if (form.dataset.review) {
                 await create("rentals", `/rentals/${form.dataset.review}/review`, {...data, user_id: userId});
             } else if (form.dataset.action === "pay") await pay(form.dataset.order);

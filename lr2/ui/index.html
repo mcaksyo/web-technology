@@ -24,6 +24,30 @@
             </div>
         </div>
     </header>
+    <details id="usability" class="shell">
+        <summary>Замеры для лабораторной</summary>
+        <div class="panel stack">
+            <form class="stack">
+                <label>Тестовое задание
+                    <select name="scenario">
+                        <option value="search">Поиск игры для четырёх человек</option>
+                        <option value="booking">Бронирование и оплата «Каркассона»</option>
+                        <option value="extension">Запрос продления аренды</option>
+                    </select>
+                </label>
+                <div id="measurement-dates" class="two-fields" hidden>
+                    <label>Заданная дата начала <input type="date" name="start_date"></label>
+                    <label>Заданная дата окончания <input type="date" name="end_date"></label>
+                </div>
+                <div class="actions">
+                    <button class="button" type="submit">Начать замер</button>
+                    <button class="button secondary" type="button" id="stop-measurement" hidden>Остановить</button>
+                    <button class="button secondary" type="button" id="retry-measurement" hidden>Повторить отправку</button>
+                </div>
+            </form>
+            <p class="notice" role="status"></p>
+        </div>
+    </details>
     <main id="app" class="shell" aria-live="polite"></main>
 </body>
 </html>

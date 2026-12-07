@@ -9,10 +9,14 @@ from sqlalchemy.engine import URL
 from sqlmodel import SQLModel, Session, create_engine
 
 
+def data_directory():
+    return Path(os.getenv("LAB2_DATA_DIR", Path(__file__).parent / "data"))
+
+
 def database_lifespan(service, models):
     @asynccontextmanager
     async def lifespan(app):
-        directory = Path(os.getenv("LAB2_DATA_DIR", Path(__file__).parent / "data"))
+        directory = data_directory()
         directory.mkdir(parents=True, exist_ok=True)
         engine = create_engine(
             URL.create("sqlite", database=str(directory / f"{service}.db")),

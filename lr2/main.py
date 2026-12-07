@@ -7,8 +7,9 @@ from fastapi.staticfiles import StaticFiles
 from database import database_lifespan
 from models import Booking, ExtensionRequest, Game, GameCopy, Payment, Refund, Rental, Review, User
 from routes import bookings, catalog, payments, rentals, users
-from services import PORTS, service_get, service_url
+from services import PORTS, service_get, service_public_url
 from ui_routes import router as browser_api
+from usability import router as usability_api
 
 
 def create_service(name, router, *models):
@@ -24,6 +25,7 @@ rentals_app = create_service("rentals", rentals.router, Rental, ExtensionRequest
 rentals_app.include_router(rentals.reviews_router)
 payments_app = create_service("payments", payments.router, Payment, Refund)
 catalog_app.include_router(browser_api)
+catalog_app.include_router(usability_api)
 
 
 @catalog_app.get("/", include_in_schema=False)
@@ -42,7 +44,7 @@ def overview(section: str):
 def open_service_docs(section: str):
     if section not in PORTS:
         raise HTTPException(404, "Раздел не найден")
-    return RedirectResponse(f"{service_url(section)}/docs")
+    return RedirectResponse(f"{service_public_url(section)}/docs")
 
 
 @catalog_app.get("/overview/rentals/{rental_id}/extensions", include_in_schema=False)

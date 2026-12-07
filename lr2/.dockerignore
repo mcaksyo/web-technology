@@ -1,0 +1,9 @@
+**
+!requirements.txt
+!*.py
+!routes/
+!routes/*.py
+!ui/
+!ui/*.html
+!ui/*.css
+!ui/*.js

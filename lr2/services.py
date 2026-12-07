@@ -12,6 +12,10 @@ def service_url(service: str) -> str:
     return os.getenv(f"LAB2_{service.upper()}_URL", f"http://127.0.0.1:{PORTS[service]}").rstrip("/")
 
 
+def service_public_url(service: str) -> str:
+    return os.getenv(f"LAB2_{service.upper()}_PUBLIC_URL", service_url(service)).rstrip("/")
+
+
 def service_request(service: str, method: str, path: str, *, params=None, data=None):
     try:
         return httpx.request(method, f"{service_url(service)}{path}", params=params, json=data, timeout=3)
