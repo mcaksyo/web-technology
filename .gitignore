@@ -1,7 +1,29 @@
+# Local configuration
 .env
-__pycache__/
-**/__pycache__/
-*.py[cod]
-planner/planner.db
+.env.*
+!.env.example
+
+# Python environments and generated files
 .venv/
+venv/
+__pycache__/
+*.py[cod]
 .pytest_cache/
+
+# Local SQLite databases and their sidecar files
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
+
+# Microsoft Office working files
+~$*
+~WRL*.tmp
